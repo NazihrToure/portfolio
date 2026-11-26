@@ -1,0 +1,17 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+  background: #131313;
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+}
+
+.max-width-container {
+  width: min(100% - 32px, 1400px);
+  margin-inline: auto;
+}
