@@ -1,0 +1,173 @@
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  & h1 {
+    margin-bottom: 0;
+  }
+}
+
+.project-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  & select {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #777;
+    border-radius: 5px;
+    background: #1c1c1c;
+    color: #fff;
+    color-scheme: dark;
+  }
+}
+
+.result-count {
+  margin-block: 20px;
+  color: #bbb;
+}
+
+.projects-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.project-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  min-height: 210px;
+  padding: 24px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: #1c1c1c;
+
+  &:hover,
+  &:focus-within {
+    border-color: #d7ba7d;
+  }
+
+  & h2 {
+    overflow-wrap: anywhere;
+    color: #eee;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    line-height: 1.35;
+    font-weight: 700;
+
+    & a:hover {
+      color: #d7ba7d;
+    }
+  }
+
+  & .span-box {
+    margin-top: auto;
+  }
+}
+
+.project-category {
+  color: #d7ba7d;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.span-box {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & li {
+    padding: 5px 9px;
+    border: 1px solid #3b3b3b;
+    border-radius: 4px;
+    color: #bbb;
+    font-size: .82rem;
+  }
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  color: #d7ba7d;
+  font-size: .9rem;
+  font-weight: 700;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.project-link-github {
+  color: #8ab4f8;
+
+  &:hover {
+    color: #c6dafc;
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 16px;
+  color: #d7ba7d;
+  font-weight: 700;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.detail-header {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #333;
+
+  & h1 {
+    margin-block: 12px;
+  }
+}
+
+.detail-body {
+  margin-bottom: 32px;
+
+  & p {
+    margin-top: 18px;
+    color: #ddd;
+    line-height: 1.8;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+}
+
+.detail-page .span-box {
+  margin-bottom: 24px;
+}
+
+@media (min-width: 640px) {
+  .projects-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

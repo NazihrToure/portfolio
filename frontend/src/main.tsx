@@ -8,6 +8,7 @@ import './styles/navbar.css'
 import './styles/status.css'
 import './styles/forms.css'
 import './styles/home.css'
+import './styles/projects.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
