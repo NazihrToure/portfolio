@@ -9,6 +9,7 @@ import './styles/status.css'
 import './styles/forms.css'
 import './styles/home.css'
 import './styles/projects.css'
+import './styles/blog.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

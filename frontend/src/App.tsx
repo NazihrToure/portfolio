@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router'
 import Layout from './components/Layout'
+import BlogpostDetailPage from './pages/BlogpostDetailPage'
+import BlogpostsPage from './pages/BlogpostsPage'
 import ContactPage from './pages/ContactPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -13,6 +15,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route path="blogposts" element={<BlogpostsPage />} />
+        <Route path="blogposts/:id" element={<BlogpostDetailPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
