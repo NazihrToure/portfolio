@@ -3,7 +3,7 @@ nav {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  width: min(100% - 32px, 700px);
+  width: min(100% - 32px, 1200px);
   min-height: 70px;
   margin: 16px auto 0;
 
@@ -11,13 +11,55 @@ nav {
     list-style: none;
   }
 
-  & a {
+  & a,
+  & .nav-button {
     &:hover,
     &[aria-current="page"] {
       color: #d7ba7d;
       background: #242424;
     }
   }
+}
+
+.nav-button {
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1px solid #555;
+  border-radius: 30px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: .6;
+    cursor: wait;
+  }
+}
+
+.account-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.account-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #bbb;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.role-badge {
+  padding: 2px 8px;
+  border: 1px solid #d7ba7d;
+  border-radius: 4px;
+  color: #d7ba7d;
+  font-size: .75rem;
+  font-weight: 700;
 }
 
 .nav-buttons {
@@ -41,6 +83,12 @@ nav {
     padding: 14px 16px;
     border-radius: 8px;
     color: #fff;
+  }
+
+  & .account-item {
+    margin-top: 8px;
+    padding: 14px 16px 6px;
+    border-top: 1px solid #333;
   }
 }
 
@@ -94,7 +142,7 @@ nav {
 
 @media (min-width: 900px) {
   nav {
-    width: min(100% - 64px, 700px);
+    width: min(100% - 64px, 1200px);
     justify-content: center;
   }
 
@@ -111,6 +159,12 @@ nav {
       border-radius: 30px;
       white-space: nowrap;
       font-size: 1.05rem;
+    }
+
+    & .account-item {
+      margin-left: 16px;
+      padding-left: 16px;
+      border-left: 1px solid #333;
     }
   }
 

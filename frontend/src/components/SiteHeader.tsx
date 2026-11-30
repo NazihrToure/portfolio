@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router'
+import AccountMenu from './AccountMenu'
 
 const links = [
   { to: '/', label: 'Who is N.Sahadou', end: true },
@@ -32,6 +33,7 @@ export default function SiteHeader() {
               <NavLink to={link.to} end={link.end} onClick={() => setMenuOpen(false)}>{link.label}</NavLink>
             </li>
           ))}
+          <AccountMenu onNavigate={() => setMenuOpen(false)} />
         </ul>
         <button
           className="hamburger-menu-container"
