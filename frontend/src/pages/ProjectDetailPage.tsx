@@ -1,7 +1,10 @@
 import { useCallback } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../api/client'
-import { getProject } from '../api/projects'
+import { deleteProject, getProject } from '../api/projects'
+import { useAuth } from '../auth/authContext'
+import DeleteButton from '../components/DeleteButton'
+import FlashMessage from '../components/FlashMessage'
 import LoadError from '../components/LoadError'
 import ProjectLinks from '../components/ProjectLinks'
 import StatusMessage from '../components/StatusMessage'
@@ -16,10 +19,18 @@ export default function ProjectDetailPage() {
     [id],
   )
   const { data: project, error, loading, reload } = useApiData(load)
+  const { canManageContent } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleDelete() {
+    await deleteProject(id!)
+    navigate('/projects', { state: { message: 'The project has been deleted.' } })
+  }
 
   return (
     <div className="page narrow-page max-width-container detail-page">
       <Link className="back-link" to="/projects">← All projects</Link>
+      <FlashMessage />
 
       {loading && <StatusMessage>Loading project…</StatusMessage>}
 
@@ -52,6 +63,12 @@ export default function ProjectDetailPage() {
           <div className="project-links">
             <ProjectLinks project={project} />
           </div>
+          {canManageContent && (
+            <section className="manage-actions" aria-label="Manage project">
+              <Link className="button button-secondary" to={`/projects/${project.id}/edit`}>Edit project</Link>
+              <DeleteButton item="project" title={project.title} onDelete={handleDelete} />
+            </section>
+          )}
         </article>
       )}
     </div>

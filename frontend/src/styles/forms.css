@@ -83,3 +83,31 @@
     text-underline-offset: 4px;
   }
 }
+
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid #333;
+}
+
+.delete-control {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-box {
+  padding: 16px;
+  border: 1px solid #ffa3a3;
+  border-radius: 5px;
+  background: #1c1c1c;
+
+  & p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+}

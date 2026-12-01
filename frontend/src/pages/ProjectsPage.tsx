@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { getProjects } from '../api/projects'
+import { useAuth } from '../auth/authContext'
+import FlashMessage from '../components/FlashMessage'
 import LoadError from '../components/LoadError'
 import ProjectCard from '../components/ProjectCard'
 import StatusMessage from '../components/StatusMessage'
@@ -8,6 +11,7 @@ import { useApiData } from '../hooks/useApiData'
 export default function ProjectsPage() {
   const { data: projects, error, loading, reload } = useApiData(getProjects)
   const [technology, setTechnology] = useState('all')
+  const { canManageContent } = useAuth()
 
   const technologies = useMemo(() => {
     const names = new Set(projects?.flatMap((project) => project.technologies))
@@ -25,7 +29,9 @@ export default function ProjectsPage() {
     <div className="page max-width-container projects-page">
       <div className="page-heading">
         <h1>Projects</h1>
+        {canManageContent && <Link className="button" to="/projects/new">New project</Link>}
       </div>
+      <FlashMessage />
 
       {loading && <StatusMessage>Loading projects…</StatusMessage>}
       {error && <LoadError error={error} onRetry={reload} />}
