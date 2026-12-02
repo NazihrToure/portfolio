@@ -1,12 +1,15 @@
 import { Link } from 'react-router'
 import { getBlogposts } from '../api/blogposts'
+import { useAuth } from '../auth/authContext'
 import BlogpostCard from '../components/BlogpostCard'
+import FlashMessage from '../components/FlashMessage'
 import LoadError from '../components/LoadError'
 import StatusMessage from '../components/StatusMessage'
 import { useApiData } from '../hooks/useApiData'
 
 export default function BlogpostsPage() {
   const { data: blogposts, error, loading, reload } = useApiData(getBlogposts)
+  const { canManageContent } = useAuth()
 
   return (
     <div className="page blog-page max-width-container">
@@ -21,9 +24,13 @@ export default function BlogpostsPage() {
 
       <section className="blog-content" aria-labelledby="notes-title">
         <div className="section-heading">
-          <p className="eyebrow">From the notebook</p>
-          <h2 id="notes-title">Recent notes</h2>
+          <div>
+            <p className="eyebrow">From the notebook</p>
+            <h2 id="notes-title">Recent notes</h2>
+          </div>
+          {canManageContent && <Link className="button" to="/blogposts/new">New blogpost</Link>}
         </div>
+        <FlashMessage />
 
         {loading && <StatusMessage>Loading posts…</StatusMessage>}
         {error && <LoadError error={error} onRetry={reload} />}

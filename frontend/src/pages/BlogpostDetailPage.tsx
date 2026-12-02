@@ -1,7 +1,10 @@
 import { useCallback } from 'react'
-import { Link, useParams } from 'react-router'
-import { getBlogpost } from '../api/blogposts'
+import { Link, useNavigate, useParams } from 'react-router'
+import { deleteBlogpost, getBlogpost } from '../api/blogposts'
 import { ApiError } from '../api/client'
+import { useAuth } from '../auth/authContext'
+import DeleteButton from '../components/DeleteButton'
+import FlashMessage from '../components/FlashMessage'
 import LoadError from '../components/LoadError'
 import StatusMessage from '../components/StatusMessage'
 import { useApiData } from '../hooks/useApiData'
@@ -15,10 +18,18 @@ export default function BlogpostDetailPage() {
   )
   const { data: blogpost, error, loading, reload } = useApiData(load)
   const date = blogpost ? formatDate(blogpost.publicationDate) : null
+  const { canManageContent } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleDelete() {
+    await deleteBlogpost(id!)
+    navigate('/blogposts', { state: { message: 'The blogpost has been deleted.' } })
+  }
 
   return (
     <div className="page narrow-page max-width-container detail-page">
       <Link className="back-link" to="/blogposts">← All blogposts</Link>
+      <FlashMessage />
 
       {loading && <StatusMessage>Loading blogpost…</StatusMessage>}
 
@@ -48,6 +59,12 @@ export default function BlogpostDetailPage() {
               <p key={index}>{text}</p>
             ))}
           </div>
+          {canManageContent && (
+            <section className="manage-actions" aria-label="Manage blogpost">
+              <Link className="button button-secondary" to={`/blogposts/${blogpost.id}/edit`}>Edit blogpost</Link>
+              <DeleteButton item="blogpost" title={blogpost.title} onDelete={handleDelete} />
+            </section>
+          )}
         </article>
       )}
     </div>

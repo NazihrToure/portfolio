@@ -48,7 +48,7 @@ function toInput(values: ProjectFormValues): ProjectInput {
     technologies: Array.from(new Set(technologies)),
     gitHubUrl: values.gitHubUrl.trim() || null,
     liveUrl: values.liveUrl.trim() || null,
-    date: values.date,
+    date: `${values.date}T00:00:00`,
   }
 }
 

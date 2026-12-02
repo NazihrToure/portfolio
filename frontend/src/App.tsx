@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import RequireManager from './components/RequireManager'
 import BlogpostDetailPage from './pages/BlogpostDetailPage'
+import BlogpostEditorPage from './pages/BlogpostEditorPage'
 import BlogpostsPage from './pages/BlogpostsPage'
 import ContactPage from './pages/ContactPage'
 import HomePage from './pages/HomePage'
@@ -27,6 +28,8 @@ export default function App() {
         <Route element={<RequireManager />}>
           <Route path="projects/new" element={<ProjectEditorPage mode="create" />} />
           <Route path="projects/:id/edit" element={<ProjectEditorPage mode="edit" />} />
+          <Route path="blogposts/new" element={<BlogpostEditorPage mode="create" />} />
+          <Route path="blogposts/:id/edit" element={<BlogpostEditorPage mode="edit" />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
