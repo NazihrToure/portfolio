@@ -1,0 +1,148 @@
+.blog-intro {
+  max-width: 800px;
+  padding-bottom: 75px;
+
+  & h1 {
+    padding: 22px 0 24px;
+    margin: 0;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    line-height: 1.05;
+    letter-spacing: -.07em;
+
+    & span {
+      color: #d7ba7d;
+    }
+  }
+
+  & .text-link {
+    margin-top: 30px;
+  }
+}
+
+.intro-copy {
+  max-width: 690px;
+  color: #c5c5c5;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  line-height: 1.75;
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid #444;
+
+  & h2 {
+    margin-top: 10px;
+    font-size: clamp(2rem, 4vw, 3rem);
+  }
+}
+
+.post-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 32px 0 38px;
+  border-bottom: 1px solid #333;
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  color: #aaa;
+  font-size: .88rem;
+
+  & span:first-child {
+    color: #d7ba7d;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+}
+
+.post-body {
+  & h3 {
+    max-width: 760px;
+    font-size: clamp(1.6rem, 3vw, 2.5rem);
+    line-height: 1.25;
+
+    & a:hover {
+      color: #d7ba7d;
+    }
+  }
+
+  & > p {
+    max-width: 760px;
+    margin-top: 18px;
+    color: #bdbdbd;
+    line-height: 1.8;
+  }
+
+  & .post-link {
+    margin-top: 24px;
+  }
+}
+
+.detail-summary {
+  margin-top: 18px;
+  color: #c5c5c5;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.blog-outro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 30px;
+  margin-top: 70px;
+  padding: 25px;
+  border: 1px solid #333;
+  border-radius: 5px;
+  background: #1c1c1c;
+
+  & h2 {
+    margin-top: 10px;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+  }
+
+  & p:last-child {
+    margin-top: 12px;
+    color: #bdbdbd;
+    line-height: 1.6;
+  }
+
+  & .text-link {
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 701px) {
+  .blog-intro {
+    padding-bottom: 110px;
+  }
+
+  .post-card {
+    grid-template-columns: minmax(150px, 250px) minmax(0, 1fr);
+    gap: 35px;
+    padding: 40px 0 48px;
+  }
+
+  .post-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .blog-outro {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 100px;
+    padding: 35px;
+  }
+}
