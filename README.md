@@ -1,15 +1,15 @@
 # Portfolio
 
-Een bestaande portfoliosite met HTML, CSS en JavaScript en een ASP.NET Core Web API op .NET 10. Projecten, blogposts en Identity-gebruikers worden via Entity Framework Core opgeslagen in SQL Server (database db82485 bij MonsterASP). SQLite wordt alleen nog gebruikt voor geïsoleerde tests.
+Een portfolio met een React-frontend (Vite, TypeScript, React Router) en een ASP.NET Core Web API op .NET 10. Projecten, blogposts en Identity-gebruikers worden via Entity Framework Core opgeslagen in SQL Server (database db82485 bij MonsterASP). SQLite wordt alleen nog gebruikt voor geïsoleerde tests.
 
-Opdracht 4 voegt ASP.NET Core Identity, cookie-authenticatie, de rollen Gast/Editor/Admin en xUnit-integratietests toe. De website en bestaande CRUD-routes blijven behouden.
+Opdracht 4 voegt ASP.NET Core Identity, cookie-authenticatie, de rollen Gast/Editor/Admin en xUnit-integratietests toe. Opdracht 5 vervangt de statische HTML-site door een React-app in `frontend/` die alle projecten en blogposts uit de API haalt en registratie, login en beheer voor Editor en Admin aanbiedt. De backend en de bestaande API-routes zijn ongewijzigd.
 
 ## Benodigdheden
 
 - .NET 10 SDK
-- Node.js en npm
-- Python 3
-- curl voor de HTTP-voorbeelden
+- Node.js 22.12 of nieuwer en npm
+- Een bereikbare SQL Server-database (de gehoste MonsterASP-database of een eigen lokale SQL Server)
+- Python 3 en curl voor de hulpscripts en HTTP-voorbeelden
 
 ## Installatie
 
@@ -20,6 +20,8 @@ npm ci
 dotnet restore Portfolio.slnx
 dotnet tool restore
 ```
+
+`npm ci` installeert via `postinstall` ook de frontendafhankelijkheden in `frontend/`. Los kan dat met `npm ci --prefix frontend`.
 
 Stel eerst de connection string in zoals hieronder beschreven. Maak daarna de SQL Server-tabellen aan:
 
@@ -33,19 +35,24 @@ Voer de SQL Server-migratie uit voordat je de API start. Deze maakt de portfolio
 
 | Commando | Wat start er? |
 |---|---|
-| `npm run frontend` | Frontend op poort 2000 |
+| `npm run frontend` | React-devserver (Vite) op poort 2000 |
 | `npm run backend` | API op poort 2001 |
 | `npm run dev` | Beide tegelijk |
 
 Frontend: <http://localhost:2000>. Swagger: <http://localhost:2001/swagger>. Stoppen kan met `Ctrl+C`.
 
-De backend kan ook rechtstreeks starten:
+Afzonderlijk starten kan ook, elk in een eigen terminal:
 
 ```sh
 dotnet run --project backend/Portfolio.Api
 ```
 
-Het npm-backendscript gebruikt `$HOME/.dotnet/dotnet`. Staat .NET elders, gebruik dan het rechtstreekse `dotnet run`-commando of pas het script lokaal aan.
+```sh
+cd frontend
+npm run dev
+```
+
+Start de API vóór of tegelijk met de frontend; zonder API tonen de pagina's een foutmelding met een knop om het opnieuw te proberen.
 
 Het launchprofiel gebruikt Development. Alleen daarin zijn Swagger en het lokale rollencommando beschikbaar. Buiten Development vereisen authenticatiecookies HTTPS. Configureer HTTPS bij hosting; de lokale HTTP-URL is voor ontwikkeling.
 
@@ -53,6 +60,11 @@ Het launchprofiel gebruikt Development. Alleen daarin zijn Swagger en het lokale
 
 | Map | Verantwoordelijkheid |
 |---|---|
+| `frontend/src/api` | Alle `fetch`-aanroepen per resource (`projects`, `blogposts`, `auth`) en de gedeelde client |
+| `frontend/src/auth` | Authenticatiestatus van de huidige gebruiker (React context) |
+| `frontend/src/components` | Herbruikbare onderdelen zoals layout, formulieren, kaarten en statusmeldingen |
+| `frontend/src/pages` | Pagina's per route |
+| `frontend/src/hooks` | `useApiData` voor laden met afbreken van verouderde verzoeken |
 | `backend/Portfolio.Api/Controllers` | HTTP-verzoeken, toegangscontrole en statuscodes |
 | `backend/Portfolio.Api/Services` | CRUD, DTO-mapping en lokale roltoekenning |
 | `backend/Portfolio.Api/Data` | IdentityDbContext met portfolio- en gebruikerstabellen |
@@ -61,7 +73,38 @@ Het launchprofiel gebruikt Development. Alleen daarin zijn Swagger en het lokale
 | `backend/Portfolio.Api/Migrations` | Versiebeheer van de databasestructuur |
 | `backend/Portfolio.Api.Tests` | xUnit-tests via de echte HTTP-pipeline |
 
-De bestaande CRUD-stroom blijft `Controller → Service → DbContext → SQL Server`. Identity beheert gebruikers, wachtwoordhashes, cookies en rollen.
+De bestaande CRUD-stroom blijft `Controller → Service → DbContext → SQL Server`. Identity beheert gebruikers, wachtwoordhashes, cookies en rollen. In de frontend roepen pagina's nooit zelf `fetch` aan maar altijd een functie uit `frontend/src/api`.
+
+## Frontend
+
+| Route | Toegang | Inhoud |
+|---|---|---|
+| `/` en `/contact` | Publiek | Home en contactformulier |
+| `/projects`, `/projects/:id` | Publiek | Projectoverzicht en -detail |
+| `/blogposts`, `/blogposts/:id` | Publiek | Blogoverzicht en -detail |
+| `/register`, `/login` | Publiek | Account aanmaken (rol Gast) en inloggen |
+| `/projects/new`, `/projects/:id/edit` | Editor, Admin | Project aanmaken en bewerken |
+| `/blogposts/new`, `/blogposts/:id/edit` | Editor, Admin | Blogpost aanmaken en bewerken |
+| Elke andere route | Publiek | 404-pagina |
+
+Verwijderen gebeurt vanaf de detailpagina na een bevestigingsstap. Beheerknoppen zijn alleen zichtbaar voor Editor en Admin. Niet-ingelogde bezoekers die een beheerroute openen gaan naar `/login`; een Gast krijgt een melding dat de rechten ontbreken. Dat is alleen gebruiksgemak: de API controleert elke schrijfactie zelf en geeft 401 zonder login en 403 als Gast.
+
+### Communicatie met de backend
+
+De Vite-devserver stuurt alle verzoeken naar `/api` door naar `http://localhost:2001` (zie `frontend/vite.config.ts`). Voor de browser komen frontend en API daardoor van dezelfde origin, zodat het Identity-cookie met `SameSite=Strict` gewoon wordt meegestuurd en CORS niet nodig is. Een ander API-adres kan worden ingesteld met de omgevingsvariabele `VITE_API_PROXY_TARGET`.
+
+Elke aanvraag gebruikt `credentials: 'include'`. Voor POST, PUT en DELETE haalt de client eerst een vers token op bij `GET /api/auth/csrf` en stuurt het mee in de header `X-CSRF-TOKEN`. Foutcodes worden omgezet naar leesbare meldingen: 400 toont de validatiefouten per veld, 401 vraagt om opnieuw in te loggen, 403 meldt ontbrekende rechten en 404 meldt dat het item niet bestaat.
+
+Na het laden van de app vraagt de frontend `GET /api/auth/me` op. Zo blijft de gebruiker na verversen ingelogd zolang het cookie geldig is. Wachtwoorden, tokens en gebruikersgegevens worden niet in `localStorage` of `sessionStorage` bewaard; het HttpOnly-cookie is niet leesbaar voor JavaScript. Bij snel wisselen tussen detailpagina's breekt `useApiData` het vorige verzoek af met een `AbortController` en toont het alleen het antwoord dat bij de huidige route hoort.
+
+### Cookies en CSRF bij online publicatie
+
+Lokaal werkt de proxy. Online moeten frontend en API onder hetzelfde domein draaien (bijvoorbeeld een reverse proxy die `/api` doorstuurt), of de configuratie moet worden aangepast:
+
+- Op verschillende sites wordt een cookie met `SameSite=Strict` niet meegestuurd. Dan is `SameSite=None` met `Secure` nodig, plus CORS met `AllowCredentials()` voor alleen de frontend-origin.
+- Buiten Development zijn cookies al `Secure`; de API moet dan via HTTPS bereikbaar zijn.
+- De CSRF-bescherming met `X-CSRF-TOKEN` moet blijven werken; het antiforgery-cookie moet dan dezelfde SameSite- en Secure-instellingen krijgen.
+- De hosting moet onbekende routes terugsturen naar `index.html`, anders geeft verversen op bijvoorbeeld `/projects/1` een 404 van de server.
 
 ## Database en migraties
 
@@ -78,6 +121,8 @@ connection = getpass.getpass('Volledige SQL Server connection string: ')
 subprocess.run(['dotnet', 'user-secrets', 'set', '--project', 'backend/Portfolio.Api'], input=json.dumps({'ConnectionStrings:PortfolioDatabase': connection}), text=True, check=True)
 "
 ```
+
+Wil je lokaal een eigen SQL Server gebruiken, bijvoorbeeld SQL Server Developer Edition of een SQL Server-container, sla dan op dezelfde manier een connection string op zoals `Server=localhost,1433;Database=Portfolio;User Id=sa;Password=...;TrustServerCertificate=True` en voer daarna de migratie uit. De code hoeft daarvoor niet te veranderen.
 
 Gebruik de remote connection string van de provider met `Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True`. De verbinding is versleuteld; de certificaatvalidatie wordt volgens de providerconfiguratie overgeslagen. User Secrets worden in Development geladen en staan buiten de repository. Stel bij hosting de volledige connection string in als omgevingsvariabele `ConnectionStrings__PortfolioDatabase`; zet geen wachtwoorden in Git. Een eventueel lokaal aanwezige `DefaultConnection` wordt niet gebruikt.
 
@@ -137,6 +182,12 @@ POST, PUT en DELETE vereisen een `X-CSRF-TOKEN`-header met het token van `GET /a
 
 ## Lokaal rollen toekennen
 
+Er zijn geen standaardaccounts. Maak testaccounts zo aan:
+
+1. Registreer drie accounts via <http://localhost:2000/register> (of de curl-voorbeelden hierboven). Elk nieuw account krijgt automatisch de rol Gast.
+2. Laat één account Gast en geef de andere twee de rol Editor en Admin met de commando's hieronder.
+3. Log daarna opnieuw in.
+
 Registreer eerst een gebruiker. Voer vervolgens in een tweede terminal uit met diens e-mailadres:
 
 ```sh
@@ -191,7 +242,7 @@ Schrijfacties vereisen geldige invoer en een geldig CSRF-token. Een niet-bestaan
 | `GET /api/auth/me` | Ingelogd | 200 of 401 |
 | `POST /api/auth/logout` | Ingelogd, CSRF vereist | 204, 400 of 401 |
 
-De bestaande frontend gebruikt alleen publieke GET-verzoeken. CORS staat de origins `https://nazihtoureportfolio.netlify.app`, `http://localhost:2000` en `http://127.0.0.1:2000` toe, met alle methoden en headers, inclusief preflight-verzoeken. Andere origins krijgen geen CORS-toestemming. CORS is een browserbeperking en blokkeert geen rechtstreekse API-clients. Autorisatie en CSRF-controles blijven gelden. Er wordt geen `Access-Control-Allow-Credentials` teruggestuurd. Cross-origin cookie-login vanuit de statische frontend is niet toegevoegd; gebruik voor beheer de API rechtstreeks. Er is geen nieuw dashboard.
+De React-frontend praat tijdens ontwikkeling via de Vite-proxy met de API en heeft CORS daarom niet nodig. CORS staat de origins `https://nazihtoureportfolio.netlify.app`, `http://localhost:2000` en `http://127.0.0.1:2000` toe, met alle methoden en headers, inclusief preflight-verzoeken. Andere origins krijgen geen CORS-toestemming. CORS is een browserbeperking en blokkeert geen rechtstreekse API-clients. Autorisatie en CSRF-controles blijven gelden. Er wordt geen `Access-Control-Allow-Credentials` teruggestuurd. Cross-origin cookie-login is niet ingeschakeld; zie de paragraaf over online publicatie.
 
 ## Tests uitvoeren
 
@@ -213,10 +264,11 @@ Getest worden:
 - Behoud van bestaande SQLite-portfolio-inhoud bij de Identity-migratie.
 - CORS voor de portfolio-origin, beide lokale frontendadressen en geweigerde andere origins, inclusief preflight-verzoeken en behoud van autorisatie.
 
-## Frontendbuild
+## Frontendbuild en lint
 
 ```sh
 npm run build
+npm run lint
 ```
 
-Dit kopieert de bestaande frontend naar `build`. Voor online gebruik zijn daarnaast een gehoste backend en de juiste API-URL of doorverwijzing nodig. HTML, CSS en JavaScript zijn voor opdracht 4 ongewijzigd gebleven.
+`npm run build` voert eerst de TypeScript-typecheck uit en bouwt daarna de productieversie in `frontend/dist`. `npm run lint` controleert de frontendcode met oxlint. Beide commando's werken ook vanuit `frontend/`.
