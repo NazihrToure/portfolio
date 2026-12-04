@@ -109,7 +109,7 @@ In productie serveert Nginx de React-build en stuurt het `/api` door naar de bac
 
 ## Database en migraties
 
-De API gebruikt `ConnectionStrings:PortfolioDatabase` met de bestaande EF Core SQL Server-provider. De productiedatabase is Azure SQL Database `portfolio` op server `sql-portfolio-sc-b9bd5c.database.windows.net` (gratis serverless aanbod, pauzeert automatisch). De server accepteert alleen Microsoft Entra ID-authenticatie; er bestaat geen SQL-wachtwoord:
+De API gebruikt `ConnectionStrings:PortfolioDatabase` met de bestaande EF Core SQL Server-provider. De productiedatabase is Azure SQL Database `portfolio` op server `sql-portfolio-sc-b9bd5c.database.windows.net` (Basic-tier, altijd beschikbaar). De server accepteert alleen Microsoft Entra ID-authenticatie; er bestaat geen SQL-wachtwoord:
 
 - De backend-container logt in met zijn managed identity (`Authentication=Active Directory Managed Identity`).
 - Lokaal log je in met je eigen Azure-account via `az login` (`Authentication=Active Directory Default`). Je IP-adres moet dan in de firewall van de SQL-server staan.
@@ -306,7 +306,7 @@ Alle resources staan in resourcegroep `rg-portfolio`:
 | Container Apps Environment | `cae-portfolio` | Gedeelde omgeving voor beide apps |
 | Container App | `frontend` | Publiek via HTTPS, Nginx met React en proxy naar de backend |
 | Container App | `backend` | Alleen intern bereikbaar binnen de environment |
-| Azure SQL | `sql-portfolio-sc-b9bd5c` / `portfolio` | Database, gratis serverless aanbod |
+| Azure SQL | `sql-portfolio-sc-b9bd5c` / `portfolio` | Database, Basic-tier |
 | Managed identity | `id-portfolio-github` | Wachtwoordloze toegang voor GitHub Actions |
 
 De backend heeft een system-assigned managed identity met lees-, schrijf- en DDL-rechten op de database. Beide apps halen images op met de managed identity van de environment. Beide apps schalen naar 0 replica's zonder verkeer om kosten te besparen; de eerste aanvraag na een rustige periode duurt daardoor enkele seconden langer.
