@@ -1,14 +1,15 @@
 # Portfolio
 
-Een portfolio met een React-frontend (Vite, TypeScript, React Router) en een ASP.NET Core Web API op .NET 10. Projecten, blogposts en Identity-gebruikers worden via Entity Framework Core opgeslagen in SQL Server (database db82485 bij MonsterASP). SQLite wordt alleen nog gebruikt voor geïsoleerde tests.
+Een portfolio met een React-frontend (Vite, TypeScript, React Router) en een ASP.NET Core Web API op .NET 10. Projecten, blogposts en Identity-gebruikers worden via Entity Framework Core opgeslagen in Azure SQL Database. SQLite wordt alleen gebruikt voor geïsoleerde integratietests en de EF Core InMemory-provider voor servicetests.
 
-Opdracht 4 voegt ASP.NET Core Identity, cookie-authenticatie, de rollen Gast/Editor/Admin en xUnit-integratietests toe. Opdracht 5 vervangt de statische HTML-site door een React-app in `frontend/` die alle projecten en blogposts uit de API haalt en registratie, login en beheer voor Editor en Admin aanbiedt. De backend en de bestaande API-routes zijn ongewijzigd.
+Opdracht 4 voegt ASP.NET Core Identity, cookie-authenticatie, de rollen Gast/Editor/Admin en xUnit-integratietests toe. Opdracht 5 vervangt de statische HTML-site door een React-app in `frontend/` die alle projecten en blogposts uit de API haalt en registratie, login en beheer voor Editor en Admin aanbiedt. Opdracht 6 voegt Docker, Docker Compose, Azure Container Apps, Azure SQL Database en een GitHub Actions-pipeline toe.
 
 ## Benodigdheden
 
 - .NET 10 SDK
 - Node.js 22.12 of nieuwer en npm
-- Een bereikbare SQL Server-database (de gehoste MonsterASP-database of een eigen lokale SQL Server)
+- Docker Desktop voor de containeropzet
+- Azure CLI (`az login`) voor toegang tot Azure SQL vanaf je eigen machine
 - Python 3 en curl voor de hulpscripts en HTTP-voorbeelden
 
 ## Installatie
@@ -97,20 +98,23 @@ Elke aanvraag gebruikt `credentials: 'include'`. Voor POST, PUT en DELETE haalt 
 
 Na het laden van de app vraagt de frontend `GET /api/auth/me` op. Zo blijft de gebruiker na verversen ingelogd zolang het cookie geldig is. Wachtwoorden, tokens en gebruikersgegevens worden niet in `localStorage` of `sessionStorage` bewaard; het HttpOnly-cookie is niet leesbaar voor JavaScript. Bij snel wisselen tussen detailpagina's breekt `useApiData` het vorige verzoek af met een `AbortController` en toont het alleen het antwoord dat bij de huidige route hoort.
 
-### Cookies en CSRF bij online publicatie
+### Cookies en CSRF in productie
 
-Lokaal werkt de proxy. Online moeten frontend en API onder hetzelfde domein draaien (bijvoorbeeld een reverse proxy die `/api` doorstuurt), of de configuratie moet worden aangepast:
+In productie serveert Nginx de React-build en stuurt het `/api` door naar de backend. Voor de browser zijn frontend en API daardoor één HTTPS-origin:
 
-- Op verschillende sites wordt een cookie met `SameSite=Strict` niet meegestuurd. Dan is `SameSite=None` met `Secure` nodig, plus CORS met `AllowCredentials()` voor alleen de frontend-origin.
-- Buiten Development zijn cookies al `Secure`; de API moet dan via HTTPS bereikbaar zijn.
-- De CSRF-bescherming met `X-CSRF-TOKEN` moet blijven werken; het antiforgery-cookie moet dan dezelfde SameSite- en Secure-instellingen krijgen.
-- De hosting moet onbekende routes terugsturen naar `index.html`, anders geeft verversen op bijvoorbeeld `/projects/1` een 404 van de server.
+- Het Identity-cookie en het antiforgery-cookie zijn `HttpOnly`, `SameSite=Strict` en buiten Development altijd `Secure`.
+- Nginx geeft `X-Forwarded-Proto` door. De backend leest dat met `UseForwardedHeaders`, zodat ASP.NET Core weet dat de oorspronkelijke aanvraag HTTPS was.
+- CSRF-bescherming met `X-CSRF-TOKEN` is ongewijzigd; CORS is niet nodig.
+- Nginx stuurt onbekende routes naar `index.html`, zodat React Router ook werkt bij het rechtstreeks openen of verversen van bijvoorbeeld `/projects/1`.
 
 ## Database en migraties
 
-De API gebruikt `ConnectionStrings:PortfolioDatabase`. Het publieke adres voor lokaal gebruik is `db82485.public.databaseasp.net,1433`, database en login zijn `db82485`. Remote access moet ingeschakeld blijven. Bij hosting binnen hetzelfde datacenter kan `db82485.databaseasp.net` worden gebruikt.
+De API gebruikt `ConnectionStrings:PortfolioDatabase` met de bestaande EF Core SQL Server-provider. De productiedatabase is Azure SQL Database `portfolio` op server `sql-portfolio-sc-b9bd5c.database.windows.net` (gratis serverless aanbod, pauzeert automatisch). De server accepteert alleen Microsoft Entra ID-authenticatie; er bestaat geen SQL-wachtwoord:
 
-De configuratie in Git bevat geen wachtwoord. Bewaar lokaal de volledige connection string in .NET User Secrets. Vanuit de hoofdmap kun je die verborgen invoeren:
+- De backend-container logt in met zijn managed identity (`Authentication=Active Directory Managed Identity`).
+- Lokaal log je in met je eigen Azure-account via `az login` (`Authentication=Active Directory Default`). Je IP-adres moet dan in de firewall van de SQL-server staan.
+
+`appsettings.json` bevat de Azure SQL-connection string zonder geheimen. Wil je een andere database gebruiken, bewaar die connection string dan in .NET User Secrets; die gaan in Development voor. Vanuit de hoofdmap kun je hem verborgen invoeren:
 
 ```sh
 python3 -c "
@@ -124,7 +128,7 @@ subprocess.run(['dotnet', 'user-secrets', 'set', '--project', 'backend/Portfolio
 
 Wil je lokaal een eigen SQL Server gebruiken, bijvoorbeeld SQL Server Developer Edition of een SQL Server-container, sla dan op dezelfde manier een connection string op zoals `Server=localhost,1433;Database=Portfolio;User Id=sa;Password=...;TrustServerCertificate=True` en voer daarna de migratie uit. De code hoeft daarvoor niet te veranderen.
 
-Gebruik de remote connection string van de provider met `Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True`. De verbinding is versleuteld; de certificaatvalidatie wordt volgens de providerconfiguratie overgeslagen. User Secrets worden in Development geladen en staan buiten de repository. Stel bij hosting de volledige connection string in als omgevingsvariabele `ConnectionStrings__PortfolioDatabase`; zet geen wachtwoorden in Git. Een eventueel lokaal aanwezige `DefaultConnection` wordt niet gebruikt.
+User Secrets worden in Development geladen en staan buiten de repository. In containers wordt de connection string ingesteld als omgevingsvariabele `ConnectionStrings__PortfolioDatabase`; in Azure Container Apps als secret. Zet geen wachtwoorden in Git. Een eventueel lokaal aanwezige `DefaultConnection` wordt niet gebruikt.
 
 Na een datamodelwijziging:
 
@@ -133,7 +137,7 @@ dotnet ef migrations add NaamVanDeWijziging --context SqlServerPortfolioDbContex
 dotnet ef database update --context SqlServerPortfolioDbContext --project backend/Portfolio.Api
 ```
 
-SQL Server heeft een eigen context en migratiereeks in `Migrations/SqlServer`. De bestaande SQLite-migraties blijven beschikbaar voor de tests. Controleer migraties voordat je ze toepast. De API past ze niet automatisch toe. De rollen Gast, Editor en Admin worden bij het opstarten aangemaakt als ze ontbreken. Er zijn geen standaardaccounts of standaardwachtwoorden.
+SQL Server heeft een eigen context en migratiereeks in `Migrations/SqlServer`. De bestaande SQLite-migraties blijven beschikbaar voor de tests. Controleer migraties voordat je ze toepast. Lokaal past de API ze niet automatisch toe. Met `Database__ApplyMigrationsOnStartup=true`, zoals in Docker Compose en Azure, voert de backend bij het opstarten `Database.MigrateAsync()` uit. Alleen ontbrekende migraties worden toegepast; bestaande gegevens blijven behouden. De rollen Gast, Editor en Admin worden bij het opstarten aangemaakt als ze ontbreken. Er zijn geen standaardaccounts of standaardwachtwoorden.
 
 ## Registreren en inloggen
 
@@ -272,3 +276,66 @@ npm run lint
 ```
 
 `npm run build` voert eerst de TypeScript-typecheck uit en bouwt daarna de productieversie in `frontend/dist`. `npm run lint` controleert de frontendcode met oxlint. Beide commando's werken ook vanuit `frontend/`.
+
+## Docker Compose
+
+`docker-compose.yml` start drie services:
+
+| Service | Image | Rol |
+|---|---|---|
+| `mssql` | `mcr.microsoft.com/mssql/server:2022-latest` | SQL Server met named volume `mssql-data` |
+| `backend` | `backend/Dockerfile` | ASP.NET Core API op poort 8080, past migraties toe bij het opstarten |
+| `frontend` | `frontend/Dockerfile` | Nginx met de React-productiebuild en een reverse proxy voor `/api` |
+
+Kopieer eerst `.env.example` naar `.env` en vul een sterk SA-wachtwoord in (minimaal 8 tekens, hoofdletter, kleine letter, cijfer en symbool). `.env` staat in `.gitignore`.
+
+```sh
+cp .env.example .env
+docker compose up -d --build
+```
+
+Open daarna <http://localhost:8080>. Gegevens staan in het volume `mssql-data` en blijven behouden bij `docker compose down` en bij het opnieuw bouwen of vervangen van containers. Alleen `docker compose down -v` verwijdert het volume. Het testproject zit niet in de backend-image: de Dockerfile kopieert alleen `Portfolio.Api`.
+
+## Deployment naar Azure
+
+Alle resources staan in resourcegroep `rg-portfolio`:
+
+| Resource | Naam | Doel |
+|---|---|---|
+| Container Registry | `acrportfolio` | Images `portfolio-backend` en `portfolio-frontend` |
+| Container Apps Environment | `cae-portfolio` | Gedeelde omgeving voor beide apps |
+| Container App | `frontend` | Publiek via HTTPS, Nginx met React en proxy naar de backend |
+| Container App | `backend` | Alleen intern bereikbaar binnen de environment |
+| Azure SQL | `sql-portfolio-sc-b9bd5c` / `portfolio` | Database, gratis serverless aanbod |
+| Managed identity | `id-portfolio-github` | Wachtwoordloze toegang voor GitHub Actions |
+
+De backend heeft een system-assigned managed identity met lees-, schrijf- en DDL-rechten op de database. Beide apps halen images op met de managed identity van de environment. Beide apps schalen naar 0 replica's zonder verkeer om kosten te besparen; de eerste aanvraag na een rustige periode duurt daardoor enkele seconden langer.
+
+De backend krijgt deze omgevingsvariabelen:
+
+| Variabele | Waarde |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `Database__ApplyMigrationsOnStartup` | `true` |
+| `ConnectionStrings__PortfolioDatabase` | Container App-secret met de Azure SQL-connection string (managed identity, geen wachtwoord) |
+
+De frontend krijgt `BACKEND_URL=http://backend`, het interne adres van de backend binnen de environment.
+
+### Rollen toekennen in Azure
+
+Registreer een account via de website; dat krijgt de rol Gast. Geef het daarna lokaal een andere rol, met je eigen Azure-login tegen dezelfde database:
+
+```sh
+dotnet run --project backend/Portfolio.Api -- assign-role gebruiker@example.com Editor
+```
+
+## CI/CD
+
+`.github/workflows/deploy.yml` draait bij elke push en pull request naar `main`:
+
+1. **Checks:** `dotnet test`, `npm ci`, `npm run lint` en `npm run build`.
+2. **Deploy:** alleen bij een push naar `main` en alleen als de checks slagen. De workflow logt wachtwoordloos in bij Azure (OpenID Connect met `id-portfolio-github`), bouwt en pusht beide images met de commit-SHA als tag en werkt daarna de Container Apps `backend` en `frontend` bij.
+
+Faalt een test, lint of build, dan wordt er niets gebouwd of gedeployd. Bij elke deployment draait de backend alleen nieuwe migraties, zodat bestaande gegevens behouden blijven.
+
+De workflow gebruikt de repository-secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` en `AZURE_SUBSCRIPTION_ID`. Dat zijn ID's, geen wachtwoorden; de federated credential vertrouwt alleen workflows van de branch `main` van deze repository.
