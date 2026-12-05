@@ -22,7 +22,7 @@ export default function LoginPage() {
   return (
     <div className="page narrow-page max-width-container">
       <h1>Log in</h1>
-      {from && !user && <StatusMessage>Log in to continue to the page you requested.</StatusMessage>}
+      {from && !user && <StatusMessage>Log in to continue to the page you requested..</StatusMessage>}
       {user ? (
         <StatusMessage variant="success">You are logged in as {user.email}.</StatusMessage>
       ) : (
